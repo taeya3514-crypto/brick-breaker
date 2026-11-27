@@ -1,71 +1,50 @@
-# BUILD & NEON BREAKER (건설 품질·안전 네온 벽돌깨기)
+# BUILD & NEON BREAKER v2.0 (생동감 익스트림)
 
-본 프로젝트는 HTML5 Canvas 2D 및 Web Audio API 기반의 미래지향적 네온 벽돌깨기 게임에 **건설 현장 품질·안전 지식 테마**를 결합하여 프리미엄 웹 애플리케이션으로 고도화한 프로젝트입니다.
+HTML5 Canvas 2D 및 Web Audio API 기반의 미래지향적 네온 벽돌깨기 게임에 **건설 현장 품질·안전 지식 테마**와 **압도적인 생동감(Game Feel / Juice)**을 결합한 프리미엄 아케이드 웹 게임입니다.
 
----
-
-## 1. 주요 고도화 기능 & 기술 스택
-
-- **렌더링 엔진 (Graphics)**: HTML5 Canvas 2D API (`requestAnimationFrame` 기반 60fps).
-- **실시간 오디오 엔진 & BGM**: Web Audio API 순수 파형 합성(Sine, Square, Sawtooth, Triangle) 및 Synth BGM 8-Bit 루퍼 (BGM ON/OFF 토글 지원).
-- **건설 품질·안전 특수 블록 연동**:
-  - 🚨 **안전 방재 폭발 블록**: 파괴 시 3x3 반경 연쇄 폭발 및 충격진동 연출.
-  - ⭐ **품질 검측 골든 블록**: 파괴 시 +500점 고득점 및 100% 확정 아이템 드랍.
-  - 🏗️ **강철 철근 블록**: 내구도 3의 묵직한 고강도 블록.
-  - 💬 **건설 품질·안전 텍스트 토스트**: 블록 파쇄 시 현장 품질 및 안전 지침(안전모 착용, 콘크리트 강도 검수 등) 팝업 플로팅 연출.
-- **다단 스테이지 (Stage 1 ~ 5)**: 난이도 곡선 및 블록 패턴 맵 구성.
-- **인터페이스 (Glassmorphism & Neon)**: 반투명 블러 패널, 네온 글로우(`box-shadow`, `shadowBlur`), Google Fonts (Orbitron, Inter, Noto Sans KR).
+- **공개 플레이 주소**: [https://taeya3514-crypto.github.io/brick-breaker/](https://taeya3514-crypto.github.io/brick-breaker/)
+- **GitHub 저장소**: [https://github.com/taeya3514-crypto/brick-breaker](https://github.com/taeya3514-crypto/brick-breaker)
 
 ---
 
-## 2. 플레이어 조작법 & 아이템
+## 1. 주요 생동감 고도화 기능 (v2.0)
 
-### 🎮 컨트롤
-- **패들 이동**: 마우스 좌우 이동 / 키보드 `A` 및 `D` (또는 좌우 방향키 `←` / `→`) / 모바일 스와이프 터치.
-- **일시정지**: `Space` 키.
-- **레이저 사격**: 레이저 모드(L) 획득 후 **마우스 클릭 / `W` / `↑`** 입력 시 연속 발사.
-- **BGM 토글**: HUD 상단 `🎵 BGM ON/OFF` 버튼.
+### 💥 찰진 타격감 & 물리 엔진
+- **스쿼시 & 스트레치 (Squash & Stretch)**: 공의 이동 방향 타원 변형 및 벽돌/패들 충돌 시 탄성 찌그러짐.
+- **패들 관성 기울기 (Tilt) & 부스터**: 마우스/키보드 이동에 반응하여 패들이 기울어지고 네온 부스터 스파크 분출.
+- **히트 스톱 (Hit Stop)**: 폭발 및 고차 콤보 시 순간 멈춤으로 전달되는 묵직한 손맛.
+- **회전 사각 파편 (Debris Particles)**: 벽돌 파쇄 시 중력과 회전을 받는 입체적 파편 효과.
+- **충격파 링 (Shockwave)**: 타격 시 화면 전역으로 퍼져나가는 네온 충격파.
 
-### ⚡ 드랍 아이템 (45% 확률)
-- **`L` (Laser)**: 패들 좌우에 캐논 포탑 탑재 후 레이저 탄환 사격.
-- **`W` (Wide)**: 패들 폭 1.5배 확대.
-- **`M` (Multiball)**: 필드 위 공들을 분할 증식.
-- **`S` (Slow)**: 공의 속도 감속.
-- **`♥` (Life)**: 생명(기회) 1회 추가.
+### 🎵 콤보(Combo) & 피치 상승 오디오
+- **연속 콤보 배수**: 연속 파괴 시 점수 배수(1.2x ~ 2.5x) 및 화면 콤보 팝업 텍스트.
+- **반음 상승 Web Audio 사운드**: 콤보가 증가할수록 타격음의 피치가 반음씩 올라가며 연주되는 쾌감.
 
----
-
-## 3. 로컬 구동 방법
-
-```bash
-# Python을 사용한 로컬 HTTP 서버 구동
-cd C:\Users\DAEWOO\Projects\brick-breaker
-python -m http.server 8080
-```
-웹 브라우저로 **[http://localhost:8080](http://localhost:8080)**에 접속하여 플레이하세요.
+### 🛡️ 건설 특수 아이템 라인업
+- **`F` (Fireball)**: 6초간 일반 블록을 튕기지 않고 단숨에 관통 파괴하는 파이어볼 모드!
+- **`B` (Barrier)**: 바닥에 네온 추락 방지망을 설치하여 공이 떨어져도 1회 안전하게 살려주는 안전망!
+- **`L` (Laser)**: 패들 양쪽에 캐논 포탑 탑재 후 레이저 사격.
+- **`W` (Wide)**: 패들 폭 확대.
+- **`M` (Multiball)**: 공 분할 증식.
+- **`S` (Slow)**: 공 속도 감속.
+- **`♥` (Life)**: 생명 1회 추가.
 
 ---
 
-## 4. 실제 배포(업그레이드) 방법 — 2026-07-25 신설
+## 2. 플레이어 조작법
 
-이 게임은 **GitHub Pages**에 공개 배포되어 있다. localhost는 이 컴퓨터에서만 보이지만, 아래 공개 주소는 누구나 접속 가능하다.
+- **패들 이동**: 마우스 좌우 이동 / 키보드 `A`, `D` (또는 `←`, `→`) / 모바일 터치 드래그
+- **레이저 사격**: 레이저 모드(L) 시 **클릭 / `W` / `↑`**
+- **일시정지**: `Space` 키
+- **BGM ON/OFF**: HUD 상단 버튼
 
-- **공개 플레이 주소**: https://taeya3514-crypto.github.io/brick-breaker/
-- **GitHub 저장소**: https://github.com/taeya3514-crypto/brick-breaker (계정: taeya3514-crypto)
-- **공사일보(협력업체용) 바로가기에도 링크 등록됨** (2026-07-25, "테스트버전" 배지)
+---
 
-### 업그레이드(수정사항 반영) 절차
+## 3. 배포(업그레이드) 방법
 
-`index.html`(또는 다른 파일)을 수정한 뒤, **아래 3줄이면 끝**이다. GAS 웹앱처럼 별도 `clasp deploy` 개념이 없다 — git push가 곧 배포다.
-
+GitHub Pages 연동으로 `git push` 즉시 배포됩니다:
 ```bash
 cd C:\Users\DAEWOO\Projects\brick-breaker
-git add -A && git commit -m "수정 내용 요약"
+git add -A && git commit -m "수정 내용"
 git push
 ```
-
-- push 후 GitHub이 자동으로 다시 빌드하며, 보통 **1~2분 안에** 공개 주소에 반영된다.
-- `gh api repos/taeya3514-crypto/brick-breaker/pages/builds/latest`로 빌드 상태(`"status":"built"`) 확인 가능.
-- 별도의 배포 승인·버전 배포ID 관리 절차 없음(GAS 프로젝트들과 다른 점).
-
-**Why:** 태야님이 "루나가 만든 이 게임을 앞으로 업그레이드할 때 어떻게 해야 하는지 모두가 알 수 있게 해달라"고 요청(2026-07-25) — 로컬에서만 열리던 걸 GitHub Pages로 처음 공개 배포하면서 이 절차를 신설.
