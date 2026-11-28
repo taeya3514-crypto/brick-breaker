@@ -101,7 +101,8 @@ return {
     getBalls: () => balls,
     getScore: () => score,
     getCombo: () => combo,
-    setStage: (s) => { stage = s; }
+    setStage: (s) => { stage = s; },
+    setFireball: (val) => { fireballTimer = val; }
 };
 `);
 
@@ -132,7 +133,15 @@ if (expBrick) {
     console.log('Explosion triggered! Remaining bricks:', game.getBricks().length);
 }
 
-console.log('--- 5. All Stage Layouts Test (1 to 5) ---');
+console.log('--- 5. Fireball High-Speed Simulation (300 frames) ---');
+game.setFireball(600); // 10초 파이어볼
+for (let i = 0; i < 300; i++) {
+    game.update();
+    game.draw();
+}
+console.log('Fireball Simulation Success! Remaining bricks:', game.getBricks().length);
+
+console.log('--- 6. All Stage Layouts Test (1 to 5) ---');
 for (let s = 1; s <= 5; s++) {
     game.setStage(s);
     game.buildBricks();

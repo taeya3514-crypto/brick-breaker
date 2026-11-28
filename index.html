@@ -1220,7 +1220,7 @@
     function triggerExplosion(centerBrick) {
         sound.playExplosion();
         startShake(14);
-        hitStopFrames = 3; // 타격감 극대화 히트스톱
+        hitStopFrames = 2; // 타격감 순간 히트스톱
         const cx = centerBrick.x + centerBrick.w / 2;
         const cy = centerBrick.y + centerBrick.h / 2;
 
@@ -1228,9 +1228,11 @@
         spawnShockwave(cx, cy, 120, '#ff7700');
         spawnToast(cx, cy, "🚨 방재 폭발 방어작동!");
 
-        for (let i = bricks.length - 1; i >= 0; i--) {
+        // [안전 처리] 순회 중 splice하지 않고 파괴 대상을 선별 후 연쇄 처리
+        const chainDestroyList = [];
+        for (let i = 0; i < bricks.length; i++) {
             const b = bricks[i];
-            if (b.hp === 99) continue;
+            if (!b || b.destroyed || b.hp === 99 || b === centerBrick) continue;
             const bx = b.x + b.w / 2;
             const by = b.y + b.h / 2;
             const dist = Math.hypot(cx - bx, cy - by);
@@ -1238,14 +1240,15 @@
                 b.hp--;
                 b.flashTimer = 6;
                 if (b.hp <= 0) {
-                    spawnParticles(bx, by, 12, '#ff3b00');
-                    dropItem(bx, by);
-                    const gainedScore = Math.floor(b.maxHp * 120 * getComboMultiplier());
-                    addScore(gainedScore);
-                    bricks.splice(i, 1);
+                    chainDestroyList.push(b);
                 }
             }
         }
+
+        // 연쇄 파괴 일괄 적용
+        chainDestroyList.forEach(b => {
+            destroyBrick(b);
+        });
     }
 
     // 콤보 점수 배수 계산
@@ -1265,8 +1268,18 @@
         }
     }
 
-    // 벽돌 파괴 공통 처리
-    function destroyBrick(brick, bIdx, isFireball = false) {
+    // 파괴된 벽돌 일괄 안전 정리 (배열 인덱스 오류 완전 방지)
+    function cleanupDestroyedBricks() {
+        if (bricks.some(b => b.destroyed)) {
+            bricks = bricks.filter(b => !b.destroyed);
+        }
+    }
+
+    // 벽돌 파괴 공통 처리 (안전 플래그 기반)
+    function destroyBrick(brick, bIdx = -1, isFireball = false) {
+        if (!brick || brick.destroyed) return;
+        brick.destroyed = true; // 파괴 플래그 활성화
+
         combo++;
         if (combo > maxCombo) maxCombo = combo;
         sound.playBrickHit(brick.maxHp, combo);
@@ -1288,20 +1301,17 @@
         const multiplier = getComboMultiplier();
 
         if (brick.type === 'EXPLODE') {
-            bricks.splice(bIdx, 1);
             triggerExplosion(brick);
         } else if (brick.type === 'GOLD') {
             spawnToast(cx, cy, "⭐ 품질 검측 PASS! (+500)");
             dropItem(cx, cy, true); // 확정 드랍
             addScore(Math.floor(500 * multiplier));
-            bricks.splice(bIdx, 1);
         } else {
             if (Math.random() < 0.38) {
                 spawnToast(cx, cy);
             }
             dropItem(cx, cy);
             addScore(Math.floor(brick.maxHp * 100 * multiplier));
-            bricks.splice(bIdx, 1);
         }
 
         updateHUD();
@@ -1634,9 +1644,11 @@
     });
 
     // ==========================================
-    // 10. 고정밀 물리 및 충돌 감지
+    // 10. 고정밀 물리 및 충돌 감지 (안전 방어 체계)
     // ==========================================
     function checkCircleRectCollision(ball, rect) {
+        if (!ball || !rect || rect.destroyed) return { hit: false };
+
         const closestX = Math.max(rect.x, Math.min(ball.x, rect.x + rect.w));
         const closestY = Math.max(rect.y, Math.min(ball.y, rect.y + rect.h));
 
@@ -1664,6 +1676,25 @@
             };
         }
         return { hit: false };
+    }
+
+    // 공의 속도 및 좌표 유효성 검증 및 안전 복구 (NaN / Infinity 방어)
+    function sanitizeBall(ball) {
+        if (!ball) return;
+        if (typeof ball.x !== 'number' || isNaN(ball.x) || !isFinite(ball.x)) ball.x = canvas.width / 2;
+        if (typeof ball.y !== 'number' || isNaN(ball.y) || !isFinite(ball.y)) ball.y = canvas.height - 60;
+        if (typeof ball.dx !== 'number' || isNaN(ball.dx) || !isFinite(ball.dx) ||
+            typeof ball.dy !== 'number' || isNaN(ball.dy) || !isFinite(ball.dy)) {
+            ball.dx = 3.2;
+            ball.dy = -4.8;
+        }
+        const speed = Math.hypot(ball.dx, ball.dy);
+        if (speed < 0.5 || isNaN(speed)) {
+            ball.dx = 3.2;
+            ball.dy = -4.8;
+        }
+        if (typeof ball.squashX !== 'number' || isNaN(ball.squashX) || !isFinite(ball.squashX)) ball.squashX = 1.0;
+        if (typeof ball.squashY !== 'number' || isNaN(ball.squashY) || !isFinite(ball.squashY)) ball.squashY = 1.0;
     }
 
     // ==========================================
@@ -1813,6 +1844,8 @@
 
             for (let bIdx = bricks.length - 1; bIdx >= 0; bIdx--) {
                 const brick = bricks[bIdx];
+                if (!brick || brick.destroyed) continue;
+
                 if (b.x + b.w > brick.x && b.x < brick.x + brick.w &&
                     b.y + b.h > brick.y && b.y < brick.y + brick.h) {
                     
@@ -1837,16 +1870,18 @@
                 bullets.splice(i, 1);
             }
         }
+        cleanupDestroyedBricks();
 
         // 3) 공(Balls) 물리 및 충돌
         for (let i = balls.length - 1; i >= 0; i--) {
             const ball = balls[i];
+            sanitizeBall(ball); // 속도 및 좌표 안정성 선제 점검
 
             // 속도 제어
             const speedMultiplier = slowBallTimer > 0 ? 0.65 : 1.0;
             const currentMaxSpeed = baseBallSpeed * speedMultiplier;
             let currentSpeed = Math.hypot(ball.dx, ball.dy);
-            if (Math.abs(currentSpeed - currentMaxSpeed) > 0.1) {
+            if (currentSpeed > 0 && Math.abs(currentSpeed - currentMaxSpeed) > 0.1) {
                 const ratio = currentMaxSpeed / currentSpeed;
                 ball.dx *= ratio;
                 ball.dy *= ratio;
@@ -1898,9 +1933,10 @@
                     ball.y = canvas.height - paddleHeight - ball.radius;
                     
                     // 패들 타격점 오프셋 각도 산출 (-1 ~ 1)
-                    const hitOffset = (ball.x - (paddleX + paddleWidth / 2)) / (paddleWidth / 2);
+                    const halfPaddle = Math.max(10, paddleWidth / 2);
+                    const hitOffset = Math.max(-1, Math.min(1, (ball.x - (paddleX + halfPaddle)) / halfPaddle));
                     const reflectionAngle = hitOffset * (62 * Math.PI / 180);
-                    const bSpeed = Math.hypot(ball.dx, ball.dy);
+                    const bSpeed = Math.hypot(ball.dx, ball.dy) || baseBallSpeed;
                     
                     ball.dx = bSpeed * Math.sin(reflectionAngle);
                     ball.dy = -bSpeed * Math.cos(reflectionAngle);
@@ -1939,6 +1975,8 @@
             // 벽돌 충돌 검사
             for (let bIdx = bricks.length - 1; bIdx >= 0; bIdx--) {
                 const brick = bricks[bIdx];
+                if (!brick || brick.destroyed) continue;
+
                 const collision = checkCircleRectCollision(ball, brick);
 
                 if (collision.hit) {
@@ -1982,7 +2020,10 @@
                     break;
                 }
             }
+
+            sanitizeBall(ball); // 이동 후 유효성 재확인
         }
+        cleanupDestroyedBricks();
 
         // 4) 볼 소멸 시 생명 차감
         if (balls.length === 0) {
@@ -2007,7 +2048,7 @@
         }
 
         // 5) 스테이지 올 클리어 검사
-        const destructibleCount = bricks.filter(b => b.hp !== 99).length;
+        const destructibleCount = bricks.filter(b => !b.destroyed && b.hp !== 99).length;
         if (destructibleCount === 0 && isPlaying) {
             isPlaying = false;
             sound.playClear();
@@ -2408,13 +2449,20 @@
     }
 
     // ==========================================
-    // 13. 메인 게임 루프 (Loop)
+    // 13. 메인 게임 루프 (Loop) - Fail-Safe 안전망 탑재
     // ==========================================
     function loop() {
         if (!isPlaying || isPaused) return;
 
-        update();
-        draw();
+        try {
+            update();
+            draw();
+        } catch (err) {
+            // [에러 복구] 게임 중 예외 발생 시에도 게임 루프가 중단되지 않고 자동 복구되도록 보호
+            console.error("[Game Loop Safe Recovery]", err);
+            cleanupDestroyedBricks();
+            balls.forEach(sanitizeBall);
+        }
 
         animationFrameId = requestAnimationFrame(loop);
     }
